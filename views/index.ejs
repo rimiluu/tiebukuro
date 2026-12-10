@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>神山の知恵袋</title>
+</head>
+<body>
+  <%- include("partials/account") %>
+  <h1>質問一覧</h1>
+
+  <!-- C21の検索フォームと同じく、GETで検索条件を送る -->
+  <form action="/search" method="GET">
+    <label>
+      キーワード検索：
+      <input type="search" name="keyword" placeholder="タイトル・質問内容から検索">
+    </label>
+    <label>
+      カテゴリ：
+      <select name="category">
+        <option value="">すべて</option>
+        <option value="授業">授業</option>
+        <option value="課外活動">課外活動</option>
+        <option value="その他">その他</option>
+      </select>
+    </label>
+    <button type="submit">検索</button>
+  </form>
+
+  <section>
+    <h2>新しい質問を投稿</h2>
+    <% if (currentUser) { %>
+    <form action="/" method="POST">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <p><label>タイトル：<input type="text" name="title" required></label></p>
+      <p><label>質問内容：<br><textarea name="Content" rows="5" cols="40" required></textarea></label></p>
+      <p>投稿者：<%= currentUser.name %></p>
+      <fieldset>
+        <legend>カテゴリ</legend>
+        <label><input type="radio" name="category" value="授業" required>授業</label>
+        <label><input type="radio" name="category" value="課外活動">課外活動</label>
+        <label><input type="radio" name="category" value="その他">その他</label>
+      </fieldset>
+      <p><button type="submit">投稿</button></p>
+    </form>
+    <% } else { %>
+      <p>質問を投稿するには<a href="/login">ログイン</a>してください。初めての方は<a href="/register">ユーザー登録</a>できます。</p>
+    <% } %>
+  </section>
+
+  <section>
+    <h2>投稿された質問</h2>
+    <% if (questions.length === 0) { %>
+      <p>まだ質問がありません。</p>
+    <% } %>
+
+    <% for (let i = 0; i < questions.length; i++) { %>
+      <article>
+        <h3><a href="/questions/<%= questions[i].id %>"><%= questions[i].title %></a></h3>
+        <p>状態：<% if (questions[i].isResolved) { %>解決済み<% } else { %>未解決<% } %></p>
+        <p>投稿者：<%= questions[i].author %> ／ カテゴリ：<%= questions[i].category %></p>
+        <p>投稿日：<%= questions[i].createday.toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" }) %></p>
+        <p style="white-space: pre-wrap"><%= questions[i].Content %></p>
+      </article>
+    <% } %>
+  </section>
+</body>
+</html>

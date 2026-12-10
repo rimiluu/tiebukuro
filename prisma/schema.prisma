@@ -1,0 +1,80 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Question {
+   id Int @id @default(autoincrement())
+   title String
+   Content String
+   author String
+   category String
+   isResolved Boolean @default(false)
+   createday DateTime @default(now())
+   answers Answer[] @relation("QuestionAnswers")
+   bestAnswerId Int? @unique
+   bestAnswer Answer? @relation("BestAnswer", fields: [bestAnswerId], references: [id], onDelete: SetNull)
+   userId Int?
+   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+   @@index([userId])
+}
+
+model Answer {
+   id Int @id @default(autoincrement())
+   content String
+   author String
+   createday DateTime @default(now())
+
+   questionId Int
+   question Question @relation("QuestionAnswers", fields: [questionId], references: [id], onDelete: Cascade)
+   userId Int?
+   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+   bestForQuestion Question? @relation("BestAnswer")
+   likes AnswerLike[]
+
+   @@index([questionId])
+   @@index([userId])
+}
+
+model User {
+   id Int @id @default(autoincrement())
+   username String @unique
+   name String
+   passwordHash String
+   createdAt DateTime @default(now())
+   questions Question[]
+   answers Answer[]
+   likes AnswerLike[]
+}
+
+// 誰がどの回答にいいねしたかを保存する。同じ組み合わせは1件だけ。
+model AnswerLike {
+   userId Int
+   answerId Int
+   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+   answer Answer @relation(fields: [answerId], references: [id], onDelete: Cascade)
+
+   @@id([userId, answerId])
+   @@index([answerId])
+}
+
+// connect-pg-simple がログイン状態を保存するテーブル
+model Session {
+   sid String @id @db.VarChar
+   sess Json @db.Json
+   expire DateTime @db.Timestamp(6)
+
+   @@index([expire], map: "IDX_session_expire")
+   @@map("session")
+}

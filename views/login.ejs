@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ログイン | 神山の知恵袋</title>
+</head>
+<body>
+  <%- include("partials/account") %>
+  <h1>ログイン</h1>
+  <% if (error) { %><p role="alert"><%= error %></p><% } %>
+  <form action="/login" method="POST">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <p><label>ログインID：<input name="username" value="<%= values.username || '' %>" minlength="12" maxlength="36" pattern="[A-Za-z0-9_.@+\-]{12,36}" autocomplete="username" aria-describedby="username-help" required></label></p>
+    <p id="username-help">メールアドレスも使えます。半角英数字・_・@・.・+・-の12〜36文字。大文字と小文字は区別しません。</p>
+    <p><label>パスワード：<input type="password" name="password" maxlength="36" autocomplete="current-password" required></label></p>
+    <button type="submit">ログインする</button>
+  </form>
+  <p><a href="/register">初めての方はユーザー登録</a></p>
+</body>
+</html>

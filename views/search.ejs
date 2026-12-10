@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>検索結果</title>
+</head>
+<body>
+  <%- include("partials/account") %>
+  <h1>検索結果</h1>
+  <form action="/search" method="GET">
+    <label>
+      キーワード検索：
+      <input type="search" name="keyword" value="<%= keyword %>" placeholder="タイトル・質問内容から検索">
+    </label>
+    <label>
+      カテゴリ：
+      <select name="category">
+        <option value="">すべて</option>
+        <% for (const option of ["授業", "課外活動", "その他"]) { %>
+          <option value="<%= option %>" <%= category === option ? "selected" : "" %>><%= option %></option>
+        <% } %>
+      </select>
+    </label>
+    <button type="submit">検索</button>
+  </form>
+
+  <p>キーワード：<%= keyword || "指定なし" %> ／ カテゴリ：<%= category || "すべて" %></p>
+  <p>検索結果：<%= questions.length %>件</p>
+  <% if (questions.length === 0) { %>
+    <p>条件に一致する質問がありません。</p>
+  <% } %>
+
+  <% for (let i = 0; i < questions.length; i++) { %>
+    <article>
+      <h2><a href="/questions/<%= questions[i].id %>"><%= questions[i].title %></a></h2>
+      <p>状態：<% if (questions[i].isResolved) { %>解決済み<% } else { %>未解決<% } %></p>
+      <p>投稿者：<%= questions[i].author %> ／ カテゴリ：<%= questions[i].category %></p>
+      <p>投稿日：<%= questions[i].createday.toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" }) %></p>
+      <p style="white-space: pre-wrap"><%= questions[i].Content %></p>
+    </article>
+  <% } %>
+
+  <a href="/">質問一覧へ</a>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title><%= question.title %> | 質問詳細</title>
+</head>
+<body>
+  <%- include("partials/account") %>
+  <h1>質問詳細</h1>
+  <article>
+    <h2><%= question.title %></h2>
+    <p>状態：<% if (question.isResolved) { %>解決済み<% } else { %>未解決<% } %></p>
+    <p>投稿者：<%= question.author %></p>
+    <p>カテゴリ：<%= question.category %></p>
+    <p>投稿日：<%= question.createday.toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" }) %></p>
+    <p style="white-space: pre-wrap"><%= question.Content %></p>
+  </article>
+
+  <% if (currentUser && question.userId === currentUser.id) { %>
+  <form action="/questions/<%= question.id %>/status" method="POST">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <% if (question.isResolved) { %>
+      <input type="hidden" name="isResolved" value="false">
+      <p><button type="submit">未解決に戻す</button></p>
+    <% } else { %>
+      <input type="hidden" name="isResolved" value="true">
+      <p><button type="submit">解決済みにする</button></p>
+    <% } %>
+  </form>
+  <div style="display: flex; gap: 8px; margin-bottom: 16px">
+    <button type="button" id="edit-button" aria-expanded="false" aria-controls="edit-form">編集する</button>
+    <form action="/questions/<%= question.id %>/delete" method="POST"
+      onsubmit="return confirm('この質問と、紐づく回答をすべて削除しますか？');">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button type="submit">削除する</button>
+    </form>
+  </div>
+
+  <form id="edit-form" action="/questions/<%= question.id %>/edit" method="POST" hidden>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h2>質問を編集</h2>
+    <p>
+      <label>タイトル：<input type="text" name="title" value="<%= question.title %>" required></label>
+    </p>
+    <p>
+      <label>質問内容：<br><textarea name="Content" rows="5" cols="40" required><%= question.Content %></textarea></label>
+    </p>
+    <fieldset>
+      <legend>カテゴリ</legend>
+      <% for (const option of ["授業", "課外活動", "その他"]) { %>
+        <label><input type="radio" name="category" value="<%= option %>" <%= question.category === option ? "checked" : "" %> required><%= option %></label>
+      <% } %>
+    </fieldset>
+    <p>
+      <button type="submit">保存</button>
+      <button type="button" id="cancel-edit">キャンセル</button>
+    </p>
+  </form>
+  <% } %>
+
+  <section>
+    <h2>回答（<%= question.answers.length %>件）</h2>
+    <% if (question.answers.length === 0) { %>
+      <p>まだ回答がありません。</p>
+    <% } %>
+
+    <% for (const answer of question.answers) { %>
+      <article>
+        <% if (question.bestAnswerId === answer.id) { %>
+          <h3>ベストアンサー</h3>
+        <% } %>
+        <p>回答者：<%= answer.author %></p>
+        <p>投稿日時：<%= answer.createday.toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" }) %></p>
+        <p style="white-space: pre-wrap"><%= answer.content %></p>
+        <p>いいね：<%= answer._count.likes %>件</p>
+        <% if (currentUser) { %>
+          <% if (answer.likes.length > 0) { %>
+            <form action="/questions/<%= question.id %>/answers/<%= answer.id %>/unlike" method="POST">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <p>いいね済み <button type="submit">いいねを取り消す</button></p>
+            </form>
+          <% } else { %>
+            <form action="/questions/<%= question.id %>/answers/<%= answer.id %>/like" method="POST">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <p><button type="submit">いいねする</button></p>
+            </form>
+          <% } %>
+        <% } else { %>
+          <p>いいねするには<a href="/login">ログイン</a>してください。</p>
+        <% } %>
+        <% if (currentUser && question.userId === currentUser.id) { %>
+          <% if (question.bestAnswerId === answer.id) { %>
+            <form action="/questions/<%= question.id %>/best-answer/delete" method="POST">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <p><button type="submit">ベストアンサーを解除して未解決に戻す</button></p>
+            </form>
+          <% } else { %>
+            <form action="/questions/<%= question.id %>/answers/<%= answer.id %>/best-answer" method="POST">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <p><button type="submit">ベストアンサーに選ぶ</button></p>
+            </form>
+          <% } %>
+        <% } %>
+        <% if (currentUser && answer.userId === currentUser.id) { %>
+        <form action="/questions/<%= question.id %>/answers/<%= answer.id %>/delete" method="POST"
+          onsubmit="return confirm('この回答を削除しますか？');">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button type="submit">回答を削除</button>
+        </form>
+        <% } %>
+      </article>
+    <% } %>
+  </section>
+
+  <section>
+    <h2>回答を投稿</h2>
+    <% if (currentUser) { %>
+    <form action="/questions/<%= question.id %>/answers" method="POST">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <p>
+        回答者：<%= currentUser.name %>
+      </p>
+      <p>
+        <label>回答内容：<br><textarea name="content" rows="5" cols="40" required></textarea></label>
+      </p>
+      <p><button type="submit">回答を投稿</button></p>
+    </form>
+    <% } else { %>
+      <p>回答するには<a href="/login">ログイン</a>してください。</p>
+    <% } %>
+  </section>
+
+  <a href="/">質問一覧へ</a>
+
+  <% if (currentUser && question.userId === currentUser.id) { %>
+  <script>
+    const editButton = document.getElementById("edit-button");
+    const editForm = document.getElementById("edit-form");
+
+    editButton.addEventListener("click", () => {
+      editForm.hidden = !editForm.hidden;
+      editButton.setAttribute("aria-expanded", String(!editForm.hidden));
+      if (!editForm.hidden) editForm.elements.title.focus();
+    });
+
+    document.getElementById("cancel-edit").addEventListener("click", () => {
+      editForm.reset();
+      editForm.hidden = true;
+      editButton.setAttribute("aria-expanded", "false");
+      editButton.focus();
+    });
+  </script>
+  <% } %>
+</body>
+</html>
