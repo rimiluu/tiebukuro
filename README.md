@@ -33,7 +33,7 @@ Delete（削除）
 | **第2部：それぞれのコードの流れ** | 各ファイルの中で、何をどんな順番でしている？ |
 | **第3部：条件式・記号を細かく読む** | `if`の条件や`?`、`||`などは、どう読めばよい？ |
 
-**最初は第1部だけで大丈夫です。** 第2部では、実際のファイルを横に開いて読んでください。条件式で止まったら、第3部の対応する説明に進めます。起動コマンドは最後の付録Aにあります。
+**最初は第1部だけで大丈夫です。** 第2部では、実際のファイルを横に開いて読んでください。条件式で止まったら、第3部の対応する説明に進めます。起動コマンドは付録A、授業に沿ったVercel・Neonへの公開手順は付録Cにあります。
 
 # 第1部：全体の流れ
 
@@ -972,10 +972,11 @@ pgAdminなどで作成できます。pgAdminはDBを操作するためのアプ�
 cp .env.example .env
 ```
 
-`.env`を開いて、接続先を自分の環境に合わせます。
+`.env`を開いて、接続先を自分の環境に合わせます。ローカルでは次の2つの接続先を同じ値にできます。公開用のNeonでは、実行用とDB構築用の接続先を使い分けます。
 
 ```dotenv
-DATABASE_URL="postgresql://DBユーザー名:DBパスワード@localhost:5432/tiebukurodb?schema=public"
+POSTGRES_PRISMA_URL="postgresql://DBユーザー名:DBパスワード@localhost:5432/tiebukurodb?schema=public"
+POSTGRES_URL_NON_POOLING="postgresql://DBユーザー名:DBパスワード@localhost:5432/tiebukurodb?schema=public"
 SESSION_SECRET="ここを実際に生成したランダムな値に置き換える"
 ```
 
@@ -1030,6 +1031,171 @@ npm run test:integration
 - 登録・ログイン・権限・いいねの二重送信・ベストアンサーの選択と解除・削除時の連動のテストは成功済み。
 - ブラウザ接続機能が使えず、直近の画面の見た目は未確認。HTMLの生成とフォーム送信はテストで確認済み。
 - これまで会話で挙げた発展機能は実装済み。課題要件をすべて満たしたかは、提出前に課題資料の原文で照合する。
-- GitHubへの登録、オンライン公開、公開先での動作確認、提出用動画は未確認。過去の会話では、提出物としてリポジトリURL・公開URL・約5分のコード解説動画を挙げていた。提出前に課題資料の原文と照合する。
+- GitHubの保存先：[rimiluu/tiebukuro](https://github.com/rimiluu/tiebukuro)（非公開）。オンライン公開、公開先での動作確認、提出用動画は未完了。提出前に課題資料の原文と照合する。
 - 直近の`npm audit`で既存Prisma関連にhighの警告が4件あり、未対応。更新時はDB設定やマイグレーションの互換性も確認する。
 
+
+## 付録C：授業の手順に沿ってVercel・Neonへ公開する
+
+### C-1. 全体の流れ
+
+```text
+自分のPCでコードを書く
+    ↓ git push
+GitHubにコードを保存する
+    ↓ Vercelでリポジトリを取り込む
+Vercelでアプリを実行する
+    ↓
+NeonのDBへ、質問・回答・ユーザー・ログイン状態などを保存する
+```
+
+GitHubはコードの置き場、Vercelはアプリを動かす場所、Neonは公開用DBです。GitHubに上げただけでは、アプリの公開は完了しません。
+
+### C-2. 手順①：コード側で用意したもの
+
+```text
+tiebukuro/
+├ api/index.js          Vercelが呼ぶ入口
+├ app.js                Expressアプリの本体
+├ vercel.json           すべてのアクセスをapi/index.jsへ渡す
+├ lib/prisma.js         PrismaClientを共有する
+├ lib/session.js        ログイン状態も公開用DBへ保存する
+├ prisma/schema.prisma  公開用DBの設定。既存モデルはそのまま
+├ prisma.config.js      Prismaコマンドでも同じ接続先を使う
+└ package.json          postinstallでPrismaClientを生成する
+```
+
+公開後にアクセスが届く順番は、次のとおりです。
+
+```text
+公開URLの /login を開く
+    ↓ vercel.jsonのrewrites
+api/index.js
+    ↓ require("../app")
+app.js
+    ↓
+routes/login.js → views/login.ejs → ブラウザに画面を返す
+```
+
+`api/index.js`は授業どおり、既存のアプリを読み込んで渡します。
+
+```js
+const app = require("../app");
+module.exports = app;
+```
+
+`app.js`はすでに`module.exports = app`があり、直接実行したときだけ`app.listen`する形なので、そのまま使えます。このプロジェクトには`bin/www`はありません。
+
+`vercel.json`には、授業のrewritesに加え、次の設定を入れています。
+
+| 設定 | 目的 |
+| --- | --- |
+| `framework: null` | Otherとして、授業のapi/index.js方式で実行する |
+| `includeFiles: "views/**"` | 公開先にもEJSの画面ファイルを含める |
+
+[設定の公式説明：Vercelのvercel.json](https://vercel.com/docs/project-configuration/vercel-json)
+
+`lib/prisma.js`は、授業と同じく開発時に`global.prisma`を使ってPrismaClientを共有します。
+
+```js
+const prisma = global.prisma || new PrismaClient();
+if (process.env.NODE_ENV !== "production") global.prisma = prisma;
+```
+
+### C-3. 手順②：まずVercelにログインして、Neonを作る
+
+1. [Vercel](https://vercel.com/)へGitHubアカウントでログインする。
+2. 資料のStorageから、Neonのデータベース作成へ進む。
+3. DB名は、例えば`tiebukuro`にする。リージョンは資料に合わせて日本に近い場所を選ぶ。
+4. 作成したDBの接続設定を開く。
+
+画面の表示名が資料と違う場合も、「NeonのDBを作成して接続情報を取得する」という目的は同じです。必要ならその時点の画面を確認しながら進めます。
+
+### C-4. PCの.envに、Neonの接続先を設定する
+
+このコードが使う設定名は、次のとおりです。
+
+| 設定名 | 入れる値・用途 |
+| --- | --- |
+| `POSTGRES_PRISMA_URL` | Neonの接続プール付きURL。アプリ実行中のDB操作に使う |
+| `POSTGRES_URL_NON_POOLING` | 同じNeon DBの直接接続URL。DBのテーブルを作るコマンドに使う |
+| `SESSION_SECRET` | すでに設定したログイン用の秘密の値。そのまま残す |
+
+Neonが表示する変数名が違う場合は、接続プール付きの接続文字列を`POSTGRES_PRISMA_URL`に、接続プールなしの接続文字列を`POSTGRES_URL_NON_POOLING`に設定します。どちらも同じDBを指すものを使います。
+
+**このアプリでは、.env全体を消して貼り替えるのではなく、DBの2項目を更新してSESSION_SECRETを残してください。** 資料のアプリと違い、ログイン用の設定が追加されているためです。実際の接続先や秘密の値はチャットやGitHubへ載せません。
+
+Neonへ切り替える前は、新しい2つの設定名で元のローカルDBを使えるようにしてあります。Neonの実際の接続情報を入れるまでは、公開用DBにはつながりません。
+
+Prismaの設定は資料と同じです。
+
+```prisma
+datasource db {
+  provider  = "postgresql"
+  url       = env("POSTGRES_PRISMA_URL")
+  directUrl = env("POSTGRES_URL_NON_POOLING")
+}
+```
+
+さらに`prisma.config.js`にも同じ2つの設定を書いています。既存の設定ファイルがスキーマの接続先を上書きするため、両方を揃えています。[Prisma 6の設定ファイルの公式説明](https://www.prisma.io/docs/orm/v6/reference/prisma-config-reference)
+
+### C-5. Neonにテーブルを作る
+
+Neonの接続先を.envに設定してから、プロジェクトのフォルダで実行します。
+
+```bash
+npm run db:deploy
+```
+
+これは`prisma migrate deploy`を実行し、保存済みのマイグレーションを新しいDBに順番に適用します。
+
+**このプロジェクトでは、資料の`prisma migrate dev --name init`で初期マイグレーションを作り直す必要はありません。** 質問・回答・ユーザー・解決状態・いいねなどの変更履歴がすでにあるため、それを適用します。モデルは変更していません。
+
+テーブルを作ることと、ローカルの登録データをコピーすることは別です。このコマンドだけでは、ローカルのユーザーや質問はNeonへ移りません。空のNeonなら、公開後に改めてユーザー登録・質問投稿できます。
+
+`package.json`には、資料にある次の設定も追加しています。既存のstartやtestは残しています。
+
+```json
+"postinstall": "prisma generate"
+```
+
+依存ライブラリのインストール後に、自動でPrismaClientを生成します。Neonの接続先を切り替えた後に手動で再生成したい場合も、`npm run postinstall`で実行できます。
+
+### C-6. 手順③：GitHubのリポジトリをVercelへ取り込む
+
+1. コードの変更がGitHubの`main`に反映されていることを確認する。
+2. VercelでAdd New → Projectから、`rimiluu/tiebukuro`をインポートする。
+3. 非公開リポジトリが出ない場合は、VercelのGitHub連携でこのリポジトリへのアクセスを許可する。
+4. Framework PresetはOther。この選択は`vercel.json`にも設定済み。
+5. プロジェクトにNeonをConnectする。
+6. プロジェクトの環境変数を、次の表に合わせて確認する。
+
+| Vercelの環境変数 | 値 |
+| --- | --- |
+| `POSTGRES_PRISMA_URL` | Neonの接続プール付きURL |
+| `POSTGRES_URL_NON_POOLING` | Neonの直接接続URL |
+| `SESSION_SECRET` | 32文字以上のランダムな秘密の値 |
+| `NODE_ENV` | `production` |
+| `TRUST_PROXY` | `1` |
+
+PCの.envはGitHubへ送っていないため、**Vercel側にも設定が必要**です。Neon連携でDBの変数が入っても、SESSION_SECRETとTRUST_PROXYは別に確認します。TRUST_PROXYは、VercelのHTTPS経由でログインCookieを発行するために使います。
+
+資料のように初回デプロイが設定不足で失敗しても、DB接続と環境変数を整えてからRedeployでやり直せます。postinstallでもPrismaの設定を読み込むので、DBの2つの変数はインストール時にも必要です。
+
+### C-7. 公開URLで確認する
+
+環境変数の追加・変更後にRedeployして、公開URLで次を確認します。
+
+- 質問一覧・詳細・検索を開ける。
+- ユーザー登録・ログイン・ログアウトができる。
+- 質問・回答の投稿と、自分の投稿の編集・削除ができる。
+- 他人の質問は編集・削除できない。
+- 未解決／解決済み、いいね、ベストアンサーが使える。
+
+ローカルのテストはローカルDBで実行してください。`npm run test:integration`は確認用レコードを作成・削除するため、公開用Neonへ切り替えた状態では実行しません。
+
+Vercelでは複数の実行環境に分かれるため、現在のメモリ上のログイン試行回数制限は、各実行インスタンス単位になります。セッション自体はDBに保存します。
+
+### 現在地
+
+コード側の準備は実装済み。Vercel・Neonのアカウント設定、公開DBへの反映、実際のデプロイと公開URLでの動作確認は、まだ行っていません。

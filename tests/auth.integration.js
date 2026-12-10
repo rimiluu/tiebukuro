@@ -3,7 +3,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { once } = require("node:events");
 const prisma = require("../lib/prisma");
-const app = require("../app");
+// Vercel用の入口も、同じExpressアプリとして動くことを確認する。
+const app = require("../api/index");
 const { pool, store } = require("../lib/session");
 
 test("registration, sessions, CSRF and ownership work against PostgreSQL", async t => {
@@ -35,6 +36,8 @@ test("registration, sessions, CSRF and ownership work against PostgreSQL", async
       cookie: "", csrf: "",
       async request(path, body) {
         const headers = this.cookie ? { Cookie: this.cookie } : {};
+        // 公開想定のテストでは、VercelのHTTPSプロキシ経由を再現する。
+        if (process.env.NODE_ENV === "production") headers["X-Forwarded-Proto"] = "https";
         const response = await fetch(base + path, {
           method: body ? "POST" : "GET", headers, redirect: "manual",
           ...(body ? { body: new URLSearchParams({ _csrf: this.csrf, ...body }) } : {}),
@@ -86,6 +89,7 @@ test("registration, sessions, CSRF and ownership work against PostgreSQL", async
   assert.notEqual(alice.cookie, anonymousCookie);
   assert.match(response.setCookie, /HttpOnly/);
   assert.match(response.setCookie, /SameSite=Lax/);
+  if (process.env.NODE_ENV === "production") assert.match(response.setCookie, /; Secure/);
   response = await alice.request("/");
   assert.ok(response.html.includes("ログイン中：&lt;Alice&gt;"));
   const user = await prisma.user.findUnique({ where: { username: names[0] } });
