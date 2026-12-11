@@ -26,9 +26,17 @@ router.param("answerId", (req, res, next, value) => {
 // GET /questions/1 など：質問詳細画面を表示する
 router.get("/:id", async (req, res, next) => {
   try {
-    // 未ログインの場合、ユーザー番号0として自分のいいねを取得しない。
-    let currentUserId = 0;
-    if (req.currentUser) currentUserId = req.currentUser.id;
+    // 全員に表示する「いいねの件数」を取得する。
+    const answerDetails = {
+      _count: { select: { likes: true } },
+    };
+    // ログイン中の場合だけ、「自分がいいね済みか」も調べる。
+    if (req.currentUser) {
+      answerDetails.likes = {
+        where: { userId: req.currentUser.id },
+        select: { userId: true },
+      };
+    }
     // idが一致する質問を1件取得する
     const question = await prisma.question.findUnique({
       where: { id: req.questionId },
@@ -36,11 +44,7 @@ router.get("/:id", async (req, res, next) => {
       include: {
         answers: {
           orderBy: [{ createday: "asc" }, { id: "asc" }],
-          include: {
-            _count: { select: { likes: true } },
-            // 全員のいいね件数とは別に、ログイン中の人のいいねだけを取得する。
-            likes: { where: { userId: currentUserId }, select: { userId: true } },
-          },
+          include: answerDetails,
         },
       },
     });
@@ -63,7 +67,7 @@ router.post("/:id/answers", requireLogin, async (req, res, next) => {
   }
 
   try {
-    // 回答と通知をまとめて保存し、片方だけ保存されることを防ぐ。
+    // 回答と通知をまとめて保存する
     const answer = await prisma.$transaction(async tx => {
       const question = await tx.question.findUnique({
         where: { id: req.questionId },
@@ -79,7 +83,7 @@ router.post("/:id/answers", requireLogin, async (req, res, next) => {
           questionId: req.questionId,
         },
       });
-      // 持ち主が分かる質問だけ、その質問者宛てに通知を作る。
+      // 持ち主が分かる質問だけその質問者宛てに通知を作る
       if (question.userId !== null) {
         await tx.notification.create({
           data: { userId: question.userId, answerId: answer.id },
@@ -106,16 +110,17 @@ router.post("/:id/answers/:answerId/delete", requireLogin, async (req, res, next
     if (!answer) return res.status(404).send("回答が見つかりません");
     if (answer.userId !== req.currentUser.id) return res.status(403).send("自分の回答だけ削除できます");
     // 選ばれている回答を削除するときは、未解決に戻す処理もまとめて実行する。
-    const [, result] = await prisma.$transaction([
-      prisma.question.updateMany({
+    const deletedAnswers = await prisma.$transaction(async tx => {
+      await tx.question.updateMany({
         where: { id: req.questionId, bestAnswerId: answerId },
         data: { bestAnswerId: null, isResolved: false },
-      }),
-      prisma.answer.deleteMany({
+      });
+      // 削除できた件数を、この処理の結果として返す。
+      return tx.answer.deleteMany({
         where: { id: answerId, questionId: req.questionId, userId: req.currentUser.id },
-      }),
-    ]);
-    if (result.count === 0) {
+      });
+    });
+    if (deletedAnswers.count === 0) {
       return res.status(404).send("回答が見つかりません");
     }
     res.redirect(303, `/questions/${req.questionId}`);
