@@ -242,6 +242,21 @@ test("registration, sessions, CSRF and ownership work against PostgreSQL", async
   assert.equal((await alice.request("/questions/2147483647/status", { isResolved: "true" })).status, 404);
   assert.equal((await alice.request("/questions/2147483647/answers", { content: "missing" })).status, 404);
 
+  // F：所有者のいない過去の質問には通知せず、回答だけを保存する。
+  assert.equal((await bob.request(`/questions/${legacy.id}/answers`, { content: "legacy answer" })).status, 303);
+  const legacyAnswer = await prisma.answer.findFirst({ where: { questionId: legacy.id } });
+  assert.equal(await prisma.notification.count({ where: { answerId: legacyAnswer.id } }), 0);
+  // E：回答数が同じなら新しい質問を先にする。
+  const tied = await guest.request("/search?sort=answers&keyword=tie_" + suffix);
+  assert.equal(tied.status, 200);
+  const tieQuestions = [];
+  for (const offset of [0, 1]) {
+    const item = await prisma.question.create({ data: { title: "tie_" + suffix, Content: "tie", author: user.name, userId: user.id, category: "授業", createday: new Date(1700000000000 + offset * 1000) } });
+    questionIds.push(item.id); tieQuestions.push(item.id);
+  }
+  const tieHtml = (await guest.request("/search?sort=answers&keyword=tie_" + suffix)).html;
+  assert.ok(tieHtml.indexOf(`href="/questions/${tieQuestions[1]}"`) < tieHtml.indexOf(`href="/questions/${tieQuestions[0]}"`));
+
   const loggedInCookie = alice.cookie;
   assert.equal((await alice.request("/logout", {})).status, 303);
   const replay = client(); replay.cookie = loggedInCookie;

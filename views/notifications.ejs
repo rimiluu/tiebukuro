@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>通知 | 神山の知恵袋</title>
+</head>
+<body>
+  <%- include("partials/account") %>
+  <h1>通知</h1>
+  <p>未読：<%= unreadNotificationCount %>件</p>
+  <% if (notifications.length === 0) { %>
+    <p>まだ通知はありません。</p>
+  <% } %>
+  <% for (const notification of notifications) { %>
+    <article>
+      <h2><a href="/questions/<%= notification.answer.question.id %>"><%= notification.answer.question.title %></a></h2>
+      <p><%= notification.answer.author %>さんが、あなたの質問に回答しました。</p>
+      <p>通知日時：<%= notification.createdAt.toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" }) %></p>
+      <p style="white-space: pre-wrap"><%= notification.answer.content %></p>
+      <% if (notification.isRead) { %>
+        <p>状態：既読</p>
+        <form action="/notifications/<%= notification.id %>/unread" method="POST">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button type="submit">未読に戻す</button>
+        </form>
+      <% } else { %>
+        <p>状態：未読</p>
+        <form action="/notifications/<%= notification.id %>/read" method="POST">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button type="submit">既読にする</button>
+        </form>
+      <% } %>
+    </article>
+  <% } %>
+</body>
+</html>
