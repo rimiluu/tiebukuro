@@ -1,0 +1,352 @@
+{
+  "requestedDate": "2026-12-11",
+  "executedAt": "2026-12-11T13:11:45.654Z",
+  "target": "https://tiebukuro.vercel.app",
+  "runId": "audit_mxj090xh_023cd6",
+  "method": "公開先へのHTTPフォーム送信・HTML確認・接続先DBの読み取り照合。ブラウザ操作は未確認。",
+  "cases": [
+    {
+      "requirements": [
+        "basic6"
+      ],
+      "name": "公開URL・DB接続先の照合",
+      "evidence": {
+        "http": 200,
+        "originalQuestionCount": 1
+      },
+      "status": "PASS"
+    },
+    {
+      "requirements": [
+        "extraA"
+      ],
+      "name": "ユーザーDB保存・ハッシュ・salt・セッション・Cookie",
+      "evidence": {
+        "usersSaved": 2,
+        "hashed": true,
+        "uniqueSalts": true,
+        "sessionSaved": true,
+        "secureCookie": true
+      },
+      "status": "PASS"
+    },
+    {
+      "requirements": [
+        "extraB"
+      ],
+      "name": "未ログインでの投稿拒否",
+      "evidence": {
+        "http": 303,
+        "redirect": "/login"
+      },
+      "status": "PASS"
+    },
+    {
+      "requirements": [
+        "basic1",
+        "basic6"
+      ],
+      "name": "3カテゴリの質問投稿とDB保存・投稿者名の自動設定",
+      "evidence": {
+        "postedQuestions": 3,
+        "categories": [
+          "授業",
+          "課外活動",
+          "その他"
+        ]
+      },
+      "status": "PASS"
+    },
+    {
+      "requirements": [
+        "basic2",
+        "extraG"
+      ],
+      "name": "新しい順の一覧・詳細・初期状態は未解決",
+      "evidence": {
+        "newestFirst": true,
+        "detailHttp": 200,
+        "initiallyUnresolved": true
+      },
+      "status": "PASS"
+    },
+    {
+      "requirements": [
+        "basic1"
+      ],
+      "name": "必須入力・不正カテゴリをサーバーで拒否",
+      "evidence": {
+        "rejectedWith": 400
+      },
+      "status": "PASS"
+    },
+    {
+      "requirements": [
+        "basic5"
+      ],
+      "name": "タイトル検索・本文検索・カテゴリ・組み合わせ・0件",
+      "evidence": {
+        "title": true,
+        "content": true,
+        "allCategories": true,
+        "combined": true,
+        "zeroResults": true
+      },
+      "status": "PASS"
+    },
+    {
+      "requirements": [
+        "extraB"
+      ],
+      "name": "他人の質問への直接編集・削除・状態変更を拒否",
+      "evidence": {
+        "rejectedWith": 403,
+        "dataUnchanged": true,
+        "buttonsHidden": true
+      },
+      "status": "PASS"
+    },
+    {
+      "requirements": [
+        "basic4",
+        "basic6"
+      ],
+      "name": "複数回答・回答者名・投稿順・質問間の表示分離",
+      "evidence": {
+        "answerCount": 2,
+        "authorSaved": true,
+        "isolatedByQuestion": true
+      },
+      "status": "PASS"
+    },
+    {
+      "requirements": [
+        "extraD"
+      ],
+      "name": "いいね・二重送信・他人のいいねを取り消せない・件数DB保存",
+      "evidence": {
+        "duplicateBlocked": true,
+        "cancelOwnOnly": true,
+        "dbCountAfterCancel": 1,
+        "visibleToGuest": true
+      },
+      "status": "PASS"
+    },
+    {
+      "requirements": [
+        "extraC"
+      ],
+      "name": "質問者だけがベストアンサーを1つ選択・選び直し・DB保存・表示",
+      "evidence": {
+        "ownerOnly": true,
+        "selectedExactlyOne": true,
+        "persisted": true,
+        "displayed": true
+      },
+      "status": "PASS"
+    },
+    {
+      "requirements": [
+        "extraE"
+      ],
+      "name": "解決状態で絞り込む操作があり、解決済みだけ取得できる",
+      "evidence": {
+        "resolvedOnly": true
+      },
+      "status": "PASS"
+    },
+    {
+      "requirements": [
+        "extraE"
+      ],
+      "name": "回答件数の多い順へ並べ替えられる",
+      "evidence": {
+        "byAnswerCount": true
+      },
+      "status": "PASS"
+    },
+    {
+      "requirements": [
+        "extraE"
+      ],
+      "name": "未解決・複合条件・回答数順の同時指定・不正条件の拒否",
+      "evidence": {
+        "unresolved": true,
+        "combined": true,
+        "selectionRetained": true,
+        "invalidRejected": true
+      },
+      "status": "PASS"
+    },
+    {
+      "requirements": [
+        "extraF"
+      ],
+      "name": "新回答の通知先・未読件数・既読と未読のDB保存・本人限定",
+      "evidence": {
+        "recipientsCorrect": true,
+        "unreadCount": true,
+        "readUnreadPersisted": true,
+        "survivesLogin": true,
+        "ownerOnly": true,
+        "csrf": true
+      },
+      "status": "PASS"
+    },
+    {
+      "requirements": [
+        "extraG"
+      ],
+      "name": "解決状態を双方向で変更し、DB・一覧・詳細に反映",
+      "evidence": {
+        "persisted": true,
+        "bothDirections": true,
+        "list": true,
+        "detail": true
+      },
+      "status": "PASS"
+    },
+    {
+      "requirements": [
+        "basic3",
+        "basic6"
+      ],
+      "name": "自分の質問のタイトル・本文・カテゴリを変更して保存",
+      "evidence": {
+        "title": true,
+        "content": true,
+        "category": true,
+        "persisted": true
+      },
+      "status": "PASS"
+    },
+    {
+      "requirements": [
+        "basic4",
+        "extraB"
+      ],
+      "name": "回答者本人だけが回答を削除できる",
+      "evidence": {
+        "otherUserDenied": 403,
+        "ownerDeleted": true,
+        "otherAnswersPreserved": true
+      },
+      "status": "PASS"
+    },
+    {
+      "requirements": [
+        "basic3",
+        "basic6"
+      ],
+      "name": "質問削除で回答・いいねも削除し、公開先から消える",
+      "evidence": {
+        "questionDeleted": true,
+        "answersDeleted": true,
+        "likesDeleted": true,
+        "detailHttp": 404
+      },
+      "status": "PASS"
+    },
+    {
+      "requirements": [
+        "extraA"
+      ],
+      "name": "ログアウト・古いCookie無効化・再ログイン",
+      "evidence": {
+        "logout": true,
+        "previousSessionDeleted": true,
+        "wrongPasswordDenied": 401,
+        "loginAgain": true
+      },
+      "status": "PASS"
+    }
+  ],
+  "cleanup": {
+    "completed": true,
+    "deletedTestUsers": 2,
+    "fallbackDeletedQuestions": 0,
+    "remainingTestQuestions": 0,
+    "remainingTestUsers": 0,
+    "originalQuestionsUnchanged": true
+  },
+  "requirements": [
+    {
+      "id": "basic1",
+      "name": "基本① 質問の投稿",
+      "status": "PASS",
+      "caseCount": 2
+    },
+    {
+      "id": "basic2",
+      "name": "基本② 新しい順の一覧・詳細表示",
+      "status": "PASS",
+      "caseCount": 1
+    },
+    {
+      "id": "basic3",
+      "name": "基本③ 質問の編集・削除と回答の連動削除",
+      "status": "PASS",
+      "caseCount": 2
+    },
+    {
+      "id": "basic4",
+      "name": "基本④ 複数回答・質問ごとの表示・回答削除",
+      "status": "PASS",
+      "caseCount": 2
+    },
+    {
+      "id": "basic5",
+      "name": "基本⑤ タイトル／本文検索・カテゴリ絞り込み",
+      "status": "PASS",
+      "caseCount": 1
+    },
+    {
+      "id": "basic6",
+      "name": "基本⑥ 公開先で登録・取得・更新・削除",
+      "status": "PASS",
+      "caseCount": 5
+    },
+    {
+      "id": "extraA",
+      "name": "発展A ログイン・ユーザー管理・ハッシュ",
+      "status": "PASS",
+      "caseCount": 2
+    },
+    {
+      "id": "extraB",
+      "name": "発展B 投稿者ごとの操作権限",
+      "status": "PASS",
+      "caseCount": 3
+    },
+    {
+      "id": "extraC",
+      "name": "発展C ベストアンサー",
+      "status": "PASS",
+      "caseCount": 1
+    },
+    {
+      "id": "extraD",
+      "name": "発展D いいね・取り消し・重複防止",
+      "status": "PASS",
+      "caseCount": 1
+    },
+    {
+      "id": "extraE",
+      "name": "発展E 解決状態の絞り込み・回答数順",
+      "status": "PASS",
+      "caseCount": 3
+    },
+    {
+      "id": "extraF",
+      "name": "発展F 回答通知・既読／未読管理",
+      "status": "PASS",
+      "caseCount": 1
+    },
+    {
+      "id": "extraG",
+      "name": "発展G 未解決／解決済みの双方向変更・表示",
+      "status": "PASS",
+      "caseCount": 2
+    }
+  ]
+}

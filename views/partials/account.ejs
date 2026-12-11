@@ -2,6 +2,7 @@
   <a href="/">質問一覧</a>
   <% if (currentUser) { %>
     <span>ログイン中：<%= currentUser.name %></span>
+    <a href="/notifications">通知（未読<%= unreadNotificationCount %>件）</a>
     <form action="/logout" method="POST" style="display: inline">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <button type="submit">ログアウト</button>

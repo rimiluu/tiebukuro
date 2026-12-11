@@ -36,7 +36,7 @@ router.post("/", requireLogin, async (req, res, next) => {
         category,
       },
     });
-    res.redirect(303, "/");
+    res.redirect(303, "/");//もっかいGET
   } catch (error) {
     next(error);
   }

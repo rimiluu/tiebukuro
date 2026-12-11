@@ -63,15 +63,31 @@ router.post("/:id/answers", requireLogin, async (req, res, next) => {
   }
 
   try {
-    await prisma.answer.create({
-      data: {
-        author: req.currentUser.name,
-        user: { connect: { id: req.currentUser.id } },
-        content: content.trim(),
-        // URLで指定された質問に回答を紐づける
-        question: { connect: { id: req.questionId } },
-      },
+    // 回答と通知をまとめて保存し、片方だけ保存されることを防ぐ。
+    const answer = await prisma.$transaction(async tx => {
+      const question = await tx.question.findUnique({
+        where: { id: req.questionId },
+        select: { userId: true },
+      });
+      if (!question) return null;
+
+      const answer = await tx.answer.create({
+        data: {
+          author: req.currentUser.name,
+          userId: req.currentUser.id,
+          content: content.trim(),
+          questionId: req.questionId,
+        },
+      });
+      // 持ち主が分かる質問だけ、その質問者宛てに通知を作る。
+      if (question.userId !== null) {
+        await tx.notification.create({
+          data: { userId: question.userId, answerId: answer.id },
+        });
+      }
+      return answer;
     });
+    if (!answer) return res.status(404).send("質問が見つかりません");
     res.redirect(303, `/questions/${req.questionId}`);
   } catch (error) {
     if (error.code === "P2025" || error.code === "P2003") {

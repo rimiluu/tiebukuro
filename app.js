@@ -7,6 +7,7 @@ const searchRouter = require("./routes/search");
 const showRouter = require("./routes/show");
 const loginRouter = require("./routes/login");
 const registerRouter = require("./routes/register");
+const notificationsRouter = require("./routes/notifications");
 const { sessionMiddleware } = require("./lib/session");
 const { loadUser, checkCsrf } = require("./lib/auth");
 
@@ -28,6 +29,7 @@ app.use("/", registerRouter);
 app.use("/", indexRouter);
 app.use("/search", searchRouter);
 app.use("/questions", showRouter);
+app.use("/notifications", notificationsRouter);
 
 // どのルートにも当てはまらないURL
 app.use((req, res) => {

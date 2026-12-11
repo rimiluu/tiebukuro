@@ -43,6 +43,7 @@ model Answer {
    user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
    bestForQuestion Question? @relation("BestAnswer")
    likes AnswerLike[]
+   notification Notification?
 
    @@index([questionId])
    @@index([userId])
@@ -57,6 +58,20 @@ model User {
    questions Question[]
    answers Answer[]
    likes AnswerLike[]
+   notifications Notification[]
+}
+
+// 1つの新しい回答につき、その質問者宛ての通知を1件保存する。
+model Notification {
+   id Int @id @default(autoincrement())
+   userId Int
+   answerId Int @unique
+   isRead Boolean @default(false)
+   createdAt DateTime @default(now())
+   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+   answer Answer @relation(fields: [answerId], references: [id], onDelete: Cascade)
+
+   @@index([userId, isRead, createdAt])
 }
 
 // 誰がどの回答にいいねしたかを保存する。同じ組み合わせは1件だけ。
